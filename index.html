@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Inside SCL: The Monarch Trilogy</title>
+    <style>
+        :root {
+            --odu-blue: #003057;
+            --odu-silver: #7C878E;
+            --odu-light-blue: #0076A8;
+            --background: #f0f4f8;
+            --paper-bg: #ffffff;
+        }
+
+        body {
+            font-family: 'Georgia', serif;
+            background-color: var(--background);
+            color: #2d3748;
+            margin: 0;
+            padding: 40px 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .book-container {
+            background-color: var(--paper-bg);
+            padding: 40px 50px;
+            border-radius: 8px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.1), inset 0 0 40px rgba(0,0,0,0.01);
+            max-width: 800px;
+            width: 100%;
+            border-left: 18px solid var(--odu-blue);
+            position: relative;
+        }
+
+        /* Red margin line like a composition notebook */
+        .book-container::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: 30px;
+            width: 1px;
+            background-color: #ffccd5;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            padding-left: 15px;
+        }
+
+        h1 {
+            color: var(--odu-blue);
+            margin: 0 0 5px 0;
+            font-size: 2rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        p.subtitle {
+            color: var(--odu-silver);
+            margin: 0;
+            font-size: 1rem;
+            font-style: italic;
+        }
+
+        /* Step Progress Bar */
+        .progress-bar {
+            display: flex;
+            justify-content: space-between;
+            margin: 20px auto 35px auto;
+            max-width: 400px;
+            font-family: 'Segoe UI', sans-serif;
+            position: relative;
+            padding-left: 15px;
+        }
+
+        .progress-bar::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 15px;
+            right: 0;
+            height: 2px;
+            background-color: #cbd5e1;
+            z-index: 1;
+            transform: translateY(-50%);
+        }
+
+        .step {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            background-color: #cbd5e1;
+            color: #4a5568;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 0.9rem;
+            z-index: 2;
+            transition: all 0.3s ease;
+        }
+
+        .step.active {
+            background-color: var(--odu-blue);
+            color: white;
+            box-shadow: 0 0 0 4px rgba(0, 48, 87, 0.2);
+        }
+
+        .step.completed {
+            background-color: var(--odu-light-blue);
+            color: white;
+        }
+
+        /* Scenes */
+        .scene {
+            display: none;
+            font-size: 1.3rem;
+            line-height: 2.3;
+            text-align: justify;
+            padding-left: 15px;
+            margin-bottom: 30px;
+        }
+
+        .scene.active {
+            display: block;
+            animation: fadeIn 0.4s ease-in-out;
+        }
+
+        .scene h2 {
+            font-family: 'Segoe UI', sans-serif;
+            color: var(--odu-blue);
+            font-size: 1.4rem;
+            margin-top: 0;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #e2e8f0;
+            padding-bottom: 8px;
+        }
+
+        /* Inline Inputs */
+        .blank-input {
+            border: none;
+            border-bottom: 2px solid var(--odu-blue);
+            background: transparent;
+            font-family: 'Segoe UI', sans-serif;
+            font-size: 1.05rem;
+            color: var(--odu-light-blue);
+            font-weight: bold;
+            text-align: center;
+            padding: 0 4px;
+            outline: none;
+            transition: all 0.3s ease;
+        }
+
+        .blank-input:focus {
+            border-bottom-color: var(--odu-light-blue);
+            background-color: rgba(0, 118, 168, 0.05);
+        }
+
+        .blank-input::placeholder {
+            color: var(--odu-silver);
+            font-weight: normal;
+            font-size: 0.8rem;
+            font-style: italic;
+        }
+
+        /* Compiled Book Text */
+        .compiled-story {
+            font-size: 1.25rem;
+            line-height: 2.1;
+        }
+
+        .compiled-story p {
+            margin-bottom: 20px;
+        }
+
+        .highlight-word {
+            color: var(--odu-blue);
+            font-weight: bold;
+            font-style: italic;
+            border-bottom: 1px dotted var(--odu-light-blue);
+        }
+
+        /* Nav Controls */
+        .controls {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 40px;
+            padding-left: 15px;
+            font-family: 'Segoe UI', sans-serif;
+        }
+
+        button {
+            border: none;
+            padding: 10px 22px;
+            font-size: 0.95rem;
+            font-weight: bold;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .btn-primary {
+            background-color: var(--odu-blue);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background-color: var(--odu-light-blue);
+        }
+
+        .btn-secondary {
+            background-color: #edf2f7;
+            color: #4a5568;
+            border: 1px solid #cbd5e1;
+        }
+
+        .btn-secondary:hover {
+            background-color: #e2e8f0;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @media (max-width: 600px) {
+            body { padding: 10px; }
+            .book-container { padding: 25px 20px; }
+            .scene { font-size: 1.1rem; line-height: 2.1; }
+            .blank-input { width: 110px !important; font-size: 0.9rem; }
+            .controls { flex-direction: column; gap: 10px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="book-container">
+    <header>
+        <h1>📖  The Monarch Madlib Trilogy</h1>
+        <p class="subtitle" id="wizard-subtitle">A Three-Part Student and Campus Life Adventure</p>
+    </header>
+
+    <!-- Page Indicator Circles -->
+    <div class="progress-bar" id="progress-bar">
+        <div class="step active" id="step1">1</div>
+        <div class="step" id="step2">2</div>
+        <div class="step" id="step3">3</div>
+        <div class="step" id="step4">✨</div>
+    </div>
+
+    <!-- PAGE 1: SCENE 1 -->
+    <div class="scene active" id="scene1">
+        <h2>Chapter I: Morning Chaos in Webb Center</h2>
+        It was a brisk Tuesday morning during Activity Hour inside the 
+        <input type="text" class="blank-input" style="width: 130px;" placeholder="[Adjective]" id="w1"> 
+        Webb Center. I was carrying a heavy stack of 
+        <input type="text" class="blank-input" style="width: 150px;" placeholder="[Plural Noun]" id="w2"> 
+        to the 
+        <input type="text" class="blank-input" style="width: 140px;" placeholder="[SCL Office]" id="w3"> 
+        suite when I bumped right into Dr. 
+        <input type="text" class="blank-input" style="width: 130px;" placeholder="[SCL Leader's Name]" id="w4">, 
+        who was swiftly 
+        <input type="text" class="blank-input" style="width: 140px;" placeholder="[Verb ending in -ing]" id="w5"> 
+        down the main hallway. In my sheer shock, I completely fumbled my cup of hot 
+        <input type="text" class="blank-input" style="width: 120px;" placeholder="[Drink/Liquid]" id="w6"> 
+        all over the carpet!
+    </div>
+
+    <!-- PAGE 2: SCENE 2 -->
+    <div class="scene" id="scene2">
+        <h2>Chapter II: The Great RecWell Rescue</h2>
+        Seeking an escape from the morning embarrassment, I walked over to the Student Recreation Center to clear my head. 
+        But when I arrived, the RecWell team was in a panic trying to rescue a wild 
+        <input type="text" class="blank-input" style="width: 110px;" placeholder="[Animal]" id="w7"> 
+        that had somehow found its way onto the indoor 
+        <input type="text" class="blank-input" style="width: 140px;" placeholder="[Noun/Facility]" id="w8">! 
+        It was running around, making high-pitched 
+        <input type="text" class="blank-input" style="width: 140px;" placeholder="[Plural Sound Noun]" id="w9">. 
+        A quick-thinking coordinator grabbed a spare 
+        <input type="text" class="blank-input" style="width: 120px;" placeholder="[Tool/Object]" id="w10"> 
+        and safely guided our unexpected guest back out toward the Elizabeth River.
+    </div>
+
+    <!-- PAGE 3: SCENE 3 -->
+    <div class="scene" id="scene3">
+        <h2>Chapter III: Under the Lights at S.B. Ballard</h2>
+        By evening, the entire division gathered together at the stadium to assist with the major SCL block party. 
+        The crowd went absolutely wild, letting out a loud 
+        <input type="text" class="blank-input" style="width: 120px;" placeholder="[Exclamation]" id="w11">! 
+        Big Blue stepped out onto the turf sporting a customized, neon-colored 
+        <input type="text" class="blank-input" style="width: 120px;" placeholder="[Article of Clothing]" id="w12">. 
+        It was a truly 
+        <input type="text" class="blank-input" style="width: 130px;" placeholder="[Adjective]" id="w13"> 
+        finale that reminded all of us why SCL is the heartbeat of campus. Together as one team, we chanted, 
+        "<input type="text" class="blank-input" style="width: 140px;" placeholder="[SCL Catchphrase]" id="w14">!"
+    </div>
+
+    <!-- PAGE 4: COMPILED STORYBOOK -->
+    <div class="scene" id="scene4">
+        <h2>📖 Your Completed SCL Trilogy</h2>
+        <div class="compiled-story" id="compiled-story-content">
+            <!-- Compiled story inserted dynamically by JS -->
+        </div>
+    </div>
+
+    <!-- Control Buttons -->
+    <div class="controls">
+        <button class="btn-secondary" id="backBtn" onclick="changePage(-1)" style="visibility: hidden;">◀ Back</button>
+        <button class="btn-primary" id="nextBtn" onclick="changePage(1)">Next Page ▶</button>
+    </div>
+</div>
+
+<script>
+    let currentPage = 1;
+    const totalPages = 4;
+
+    function changePage(direction) {
+        // If we are on the final screen and they click "Play Again 🔄" (direction = 1), loop straight back to the start!
+        if (currentPage === totalPages && direction === 1) {
+            resetWholeGame();
+            return;
+        }
+
+        // Validation check before proceeding to keep story coherent
+        if (direction === 1 && currentPage < totalPages) {
+            if (!validatePageInputs(currentPage)) {
+                alert("Please fill in all the blanks on this page before moving forward!");
+                return;
+            }
+        }
+
+        // Hide current scene and step
+        document.getElementById(`scene${currentPage}`).classList.remove('active');
+        document.getElementById(`step${currentPage}`).classList.remove('active');
+
+        // Apply completed style if moving forward
+        if (direction === 1) {
+            document.getElementById(`step${currentPage}`).classList.add('completed');
+        } else {
+            document.getElementById(`step${currentPage - 1}`).classList.remove('completed');
+        }
+
+        currentPage += direction;
+
+        // Show new scene and step
+        document.getElementById(`scene${currentPage}`).classList.add('active');
+        document.getElementById(`step${currentPage}`).classList.add('active');
+
+        // Manage button visibilities & behaviors
+        document.getElementById('backBtn').style.visibility = (currentPage === 1) ? 'hidden' : 'visible';
+        
+        if (currentPage === 3) {
+            document.getElementById('nextBtn').innerText = "Finish & Read Story 📔";
+        } else if (currentPage === totalPages) {
+            buildFinalStory();
+            document.getElementById('nextBtn').innerText = "Play Again 🔄";
+            document.getElementById('wizard-subtitle').innerText = "Proudly presented by Inside SCL";
+            document.getElementById('progress-bar').style.display = 'none';
+            document.getElementById('backBtn').style.visibility = 'hidden';
+        } else {
+            document.getElementById('nextBtn').innerText = "Next Page ▶";
+            document.getElementById('wizard-subtitle').innerText = "A Three-Part Student and Campus Life Adventure";
+            document.getElementById('progress-bar').style.display = 'flex';
+        }
+    }
+
+    function validatePageInputs(pageNumber) {
+        if (pageNumber === 4) return true; 
+        
+        const activeScene = document.getElementById(`scene${pageNumber}`);
+        const inputs = activeScene.querySelectorAll('.blank-input');
+        for (let input of inputs) {
+            if (input.value.trim() === "") {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    function getWordValue(id, fallback) {
+        const val = document.getElementById(id).value.trim();
+        return val ? `<span class="highlight-word">${val}</span>` : `<span class="highlight-word">${fallback}</span>`;
+    }
+
+    function buildFinalStory() {
+        const w1 = getWordValue('w1', '[Adjective]');
+        const w2 = getWordValue('w2', '[Plural Noun]');
+        const w3 = getWordValue('w3', '[SCL Office]');
+        const w4 = getWordValue('w4', "[SCL Leader's Name]");
+        const w5 = getWordValue('w5', '[Verb-ing]');
+        const w6 = getWordValue('w6', '[Drink/Liquid]');
+        
+        const w7 = getWordValue('w7', '[Animal]');
+        const w8 = getWordValue('w8', '[Noun/Facility]');
+        const w9 = getWordValue('w9', '[Plural Sound Noun]');
+        const w10 = getWordValue('w10', '[Tool/Object]');
+        
+        const w11 = getWordValue('w11', '[Exclamation]');
+        const w12 = getWordValue('w12', '[Article of Clothing]');
+        const w13 = getWordValue('w13', '[Adjective]');
+        const w14 = getWordValue('w14', '[SCL Catchphrase]');
+
+        const fullStoryHtml = `
+            <p><strong>Chapter I: Morning Chaos in Webb Center</strong><br>
+            It was a brisk Tuesday morning during Activity Hour inside the ${w1} Webb Center. I was carrying a heavy stack of ${w2} to the ${w3} suite when I bumped right into Dr. ${w4}, who was swiftly ${w5} down the main hallway. In my sheer shock, I completely fumbled my cup of hot ${w6} all over the carpet!</p>
+            
+            <p><strong>Chapter II: The Great RecWell Rescue</strong><br>
+            Seeking an escape from the morning embarrassment, I walked over to the Student Recreation Center to clear my head. But when I arrived, the RecWell team was in a panic trying to rescue a wild ${w7} that had somehow found its way onto the indoor ${w8}! It was running around, making high-pitched ${w9}. A quick-thinking coordinator grabbed a spare ${w10} and safely guided our unexpected guest back out toward the Elizabeth River.</p>
+            
+            <p><strong>Chapter III: Under the Lights at S.B. Ballard</strong><br>
+            By evening, the entire division gathered together at the stadium to assist with the major SCL block party. The crowd went absolutely wild, letting out a loud ${w11}! Big Blue stepped out onto the turf sporting a customized, neon-colored ${w12}. It was a truly ${w13} finale that reminded all of us why SCL is the heartbeat of campus. Together as one team, we chanted, "${w14}!"</p>
+        `;
+
+        document.getElementById('compiled-story-content').innerHTML = fullStoryHtml;
+    }
+
+    function resetWholeGame() {
+        // Clear all text inputs
+        const inputs = document.querySelectorAll('.blank-input');
+        inputs.forEach(input => input.value = '');
+
+        // Hide current screen (Scene 4)
+        document.getElementById(`scene${currentPage}`).classList.remove('active');
+        document.getElementById(`step${currentPage}`).classList.remove('active');
+
+        // Reset tracking states back to beginning
+        currentPage = 1;
+        
+        // Reset Progress Bar Steps visually
+        for (let i = 1; i <= 4; i++) {
+            const step = document.getElementById(`step${i}`);
+            step.classList.remove('active', 'completed');
+        }
+        document.getElementById('step1').classList.add('active');
+
+        // Restore Scene 1 Active classes
+        document.getElementById('scene1').classList.add('active');
+
+        // Restore default layout, headers, progress bar, and buttons
+        document.getElementById('wizard-subtitle').innerText = "A Three-Part Student and Campus Life Adventure";
+        document.getElementById('progress-bar').style.display = 'flex';
+        document.getElementById('backBtn').style.visibility = 'hidden';
+        document.getElementById('nextBtn').innerText = "Next Page ▶";
+    }
+</script>
+
+</body>
+</html>
